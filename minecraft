@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PAYIK BLOCK WORLD</title>
+<style>
+:root{--dark:#173c2c;--green:#28734b;--mint:#eaf5e9;--gold:#f3c65e}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,Arial,sans-serif;background:#cce7f1;color:#17251c}
+header{background:linear-gradient(120deg,#183e32,#347b50);color:white;padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(20px,4vw,30px);margin:0}
+header small{opacity:.85}
+main{max-width:1000px;margin:auto;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px}
+.panel{background:#ffffffed;border-radius:16px;padding:13px;box-shadow:0 5px 16px #27452a18}
+#world{width:100%;height:auto;display:block;border-radius:12px;background:#9bd5ed;image-rendering:pixelated;touch-action:manipulation}
+.controls{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+button,select{border:0;border-radius:10px;padding:10px 12px;font-weight:700;background:#28734b;color:white;cursor:pointer}
+button:disabled{opacity:.45}
+button.secondary{background:#e8f1e8;color:#173c2c}
+button.gold{background:#f3c65e;color:#342707}
+.side{display:flex;flex-direction:column;gap:12px}
+h2{font-size:18px;margin:0 0 9px}
+.muted{font-size:13px;color:#52675a}
+#status{background:#eff7e9;padding:9px;border-radius:10px;min-height:40px;margin-top:9px}
+.hotbar{display:flex;gap:6px;flex-wrap:wrap}
+.hotbar button{padding:8px 10px}
+.hotbar .selected{outline:3px solid #f3c65e}
+#phone{display:none;background:#17251c;color:#fff;border-radius:22px;padding:12px;max-width:260px;margin:auto}
+.phone-screen{background:#eaf5e9;color:#173c2c;border-radius:15px;padding:12px;min-height:230px}
+.apps{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.apps button{min-height:58px;background:#fff;color:#173c2c;border:1px solid #cbdcc9}
+#phoneContent{margin-top:10px;font-size:14px}
+#phoneContent input{width:100%;padding:9px;border:1px solid #9bb49d;border-radius:8px;margin:5px 0}
+#phoneContent a{color:#17643e}
+.touchpad{display:none;grid-template-columns:repeat(3,48px);gap:5px;justify-content:center;margin-top:8px}
+.touchpad button{padding:12px 0}
+footer{text-align:center;color:#47604c;font-size:12px;padding:10px}
+@media(max-width:760px){main{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr}.side .panel:last-child{grid-column:1/-1}}
+@media(max-width:480px){.side{display:flex}.touchpad{display:grid}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1>🧱 PAYIK BLOCK WORLD</h1><small>Een eerste bouwbare wereld van PAYIK GAMES</small></div>
+  <div><strong id="modeLabel">Creative</strong> · <span id="wifiLabel">Wifi: uit</span></div>
+</header>
+<main>
+<section class="panel">
+  <canvas id="world" width="640" height="400" aria-label="Blokkenwereld"></canvas>
+  <div class="controls">
+    <button id="phoneOpen" class="gold">📱 Telefoon</button>
+    <button id="placeMode" class="secondary">🧱 Blok plaatsen: aan</button>
+    <button id="reset" class="secondary">Nieuwe wereld</button>
+  </div>
+  <div class="muted" style="margin-top:8px">Computer: WASD of pijltjes om te bewegen. Klik op een vakje om een blok te plaatsen of weg te halen. Op mobiel kun je de pijltjes gebruiken.</div>
+  <div class="touchpad">
+    <span></span><button data-move="up">▲</button><span></span>
+    <button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button>
+  </div>
+  <div id="status" role="status">Welkom! Je bent de speler in jouw eigen blokkenwereld.</div>
+</section>
+<aside class="side">
+  <section class="panel">
+    <h2>🎮 Spelinstellingen</h2>
+    <label class="muted" for="mode">Gamemode</label>
+    <select id="mode" style="width:100%;margin:5px 0 10px">
+      <option>Creative</option><option>Survival (demo)</option><option>Adventure (demo)</option><option>Spectator (demo)</option>
+    </select>
+    <label class="muted" for="skin">Skin</label>
+    <select id="skin" style="width:100%;margin:5px 0 10px">
+      <option value="#f0c39b">Perzik</option><option value="#8b5a3c">Bruin</option><option value="#d7b6e8">Paars</option><option value="#e7c84c">Geel</option><option value="#78bce8">Blauw</option>
+    </select>
+    <h2 style="margin-top:10px">🎒 Blokken</h2>
+    <div class="hotbar" id="hotbar">
+      <button data-block="grass" class="selected">🌿 Gras</button>
+      <button data-block="dirt">🟫 Aarde</button>
+      <button data-block="stone">⬜ Steen</button>
+      <button data-block="wood">🪵 Hout</button>
+      <button data-block="wifi">📡 Wifi</button>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>📡 Wifi-machine</h2>
+    <p class="muted">Kies 📡 Wifi in je hotbar en plaats de machine in de wereld.</p>
+    <p id="wifiStatus">Nog geen wifi-machine geplaatst.</p>
+    <button id="wifiToggle" class="secondary">Wifi aan / uit</button>
+  </section>
+  <section class="panel">
+    <h2>📱 Ingebouwde telefoon</h2>
+    <div id="phone">
+      <div style="display:flex;justify-content:space-between;color:white"><strong>PAYIK PHONE</strong><span>●●●</span></div>
+      <div class="phone-screen">
+        <strong>Welkom op je telefoon!</strong>
+        <div class="apps">
+          <button data-app="wifi">📶 Wifi</button>
+          <button data-app="google">🔎 Google</button>
+          <button data-app="chatgpt">🤖 ChatGPT</button>
+          <button data-app="profile">👤 Profiel</button>
+        </div>
+        <div id="phoneContent">Kies een app. Internetapps openen alleen als je apparaat internet heeft.</div>
+      </div>
+      <button id="phoneClose" class="gold" style="width:100%;margin-top:8px">Telefoon sluiten</button>
+    </div>
+    <p id="phoneHint" class="muted">Druk op Telefoon om je telefoon te openen.</p>
+  </section>
+</aside>
+</main>
+<footer>PAYIK GAMES • Dit is een eigen prototype, geen officiële Minecraft-game.</footer>
+<script>
+const canvas=document.getElementById('world'),ctx=canvas.getContext('2d');
+const cols=16,rows=10,tile=40;
+const colors={grass:'#6cab55',dirt:'#9a6845',stone:'#9ba5a8',wood:'#93623b',wifi:'#e9c34e'};
+let map=[],player={x:7,y:5},skin='#f0c39b',selected='grass',placing=true,wifiOn=true;
+const statusEl=document.getElementById('status');
+function say(s){statusEl.textContent=s}
+function fresh(){map=Array.from({length:rows},(_,y)=>Array.from({length:cols},(_,x)=>y>7?'dirt':null));player={x:7,y:5};draw();say('Nieuwe wereld gemaakt!')}
+function draw(){
+ ctx.clearRect(0,0,canvas.width,canvas.height);
+ ctx.fillStyle='#9bd5ed';ctx.fillRect(0,0,canvas.width,canvas.height);
+ for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+  const b=map[y][x],px=x*tile,py=y*tile;
+  if(b){ctx.fillStyle=colors[b];ctx.fillRect(px+1,py+1,tile-2,tile-2);ctx.strokeStyle='#00000022';ctx.strokeRect(px+1,py+1,tile-2,tile-2);
+   if(b==='grass'){ctx.fillStyle='#3f873e';ctx.fillRect(px+1,py+1,tile-2,7)}
+   if(b==='wifi'){ctx.fillStyle='#493d16';ctx.font='24px sans-serif';ctx.fillText('📡',px+7,py+29);if(wifiOn){ctx.strokeStyle='#fff7c5';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px+20,py+8,13,Math.PI,0);ctx.stroke()}}
+  }else{ctx.strokeStyle='#ffffff38';ctx.strokeRect(px,py,tile,tile)}
+ }
+ // Player
+ const px=player.x*tile,py=player.y*tile;
+ ctx.fillStyle=skin;ctx.fillRect(px+10,py+5,20,20);
+ ctx.fillStyle='#315b9a';ctx.fillRect(px+8,py+25,24,13);
+ ctx.fillStyle='#17251c';ctx.fillRect(px+14,py+13,3,3);ctx.fillRect(px+24,py+13,3,3);
+}
+function move(dx,dy){const nx=Math.max(0,Math.min(cols-1,player.x+dx)),ny=Math.max(0,Math.min(rows-1,player.y+dy));player.x=nx;player.y=ny;draw()}
+document.addEventListener('keydown',e=>{const k=e.key.toLowerCase();const m={w:[0,-1],arrowup:[0,-1],s:[0,1],arrowdown:[0,1],a:[-1,0],arrowleft:[-1,0],d:[1,0],arrowright:[1,0]};if(m[k]){e.preventDefault();move(...m[k])}});
+document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>{const m={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};move(...m[b.dataset.move])});
+canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*canvas.width/r.width/tile),y=Math.floor((e.clientY-r.top)*canvas.height/r.height/tile);if(x===player.x&&y===player.y){say('Je staat op dat vakje. Kies een ander vakje!');return}if(placing){map[y][x]=selected;if(selected==='wifi'){document.getElementById('wifiStatus').textContent='Wifi-machine geplaatst! Wifi kan nu in het spel aan.';document.getElementById('wifiLabel').textContent='Wifi: '+(wifiOn?'aan':'uit')}say(selected==='wifi'?'Wifi-machine geplaatst!':'Blok geplaatst!')}else{map[y][x]=null;say('Blok weggehaald!')}draw()});
+document.getElementById('placeMode').onclick=()=>{placing=!placing;document.getElementById('placeMode').textContent=placing?'🧱 Blok plaatsen: aan':'⛏️ Blok weghalen: aan'};
+document.querySelectorAll('[data-block]').forEach(b=>b.onclick=()=>{selected=b.dataset.block;document.querySelectorAll('[data-block]').forEach(x=>x.classList.toggle('selected',x===b));say('Gekozen blok: '+b.textContent)});
+document.getElementById('skin').onchange=e=>{skin=e.target.value;draw();say('Je skin-kleur is aangepast!')};
+document.getElementById('mode').onchange=e=>{document.getElementById('modeLabel').textContent=e.target.value;say('Gamemode gekozen: '+e.target.value+' (in deze eerste versie is dit vooral een demonstratie).')};
+document.getElementById('reset').onclick=fresh;
+document.getElementById('wifiToggle').onclick=()=>{wifiOn=!wifiOn;document.getElementById('wifiLabel').textContent='Wifi: '+(wifiOn?'aan':'uit');document.getElementById('wifiStatus').textContent='Wifi-machine: '+(wifiOn?'aan':'uit');draw();say('Wifi in de spelwereld staat '+(wifiOn?'aan':'uit')+'.')};
+document.getElementById('phoneOpen').onclick=()=>{document.getElementById('phone').style.display='block';document.getElementById('phoneHint').style.display='none'};
+document.getElementById('phoneClose').onclick=()=>{document.getElementById('phone').style.display='none';document.getElementById('phoneHint').style.display='block'};
+document.querySelectorAll('[data-app]').forEach(b=>b.onclick=()=>{
+ const c=document.getElementById('phoneContent'),app=b.dataset.app;
+ if(app==='wifi')c.innerHTML='<strong>Wifi-instellingen</strong><p>Spel-wifi: '+(wifiOn?'verbonden (als er een machine staat)':'uit')+'</p><p class="muted">Dit is een spelinstelling. Het beheert niet de echte wifi van je apparaat.</p>';
+ if(app==='google')c.innerHTML='Google openen: <a href="https://www.google.com" target="_blank" rel="noopener">Open Google ↗</a>';
+ if(app==='chatgpt')c.innerHTML='ChatGPT openen: <a href="https://chatgpt.com" target="_blank" rel="noopener">Open ChatGPT ↗</a>';
+ if(app==='profile')c.innerHTML='<strong>Spelerprofiel</strong><p>Naam: Bouwer</p><p>Skin: jouw gekozen kleur</p><p class="muted">Account en e-mail bewaren we voor een latere versie.</p>';
+});
+fresh();
+</script>
+</body>
+</html>
